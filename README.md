@@ -1,4 +1,4 @@
-# SCADA
+# automacao-scada
 
 Estudo de supervisão industrial para comando de uma bomba de água.
 
