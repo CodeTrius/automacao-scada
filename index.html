@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Supervisório SCADA · Estação de Bombeamento · CodeTrius</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <header>
+    <h1>IHM / SCADA · Comando e Supervisão de Bomba d'Água (P-101)</h1>
+    <div class="nav">
+      <a href="https://codetrius.github.io/PortfolioPage/projeto.html?area=engenharia">Portfólio</a>
+      <a href="https://github.com/CodeTrius/automacao-scada" target="_blank" rel="noopener">Repositório ↗</a>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="panel">
+      <h2>Sinótico P&amp;ID em tempo real</h2>
+      <div class="synoptic">
+        <svg viewBox="0 0 700 320" aria-label="Sinótico SCADA bomba e reservatórios">
+          <!-- Tubulação poço -> bomba -> tanque -->
+          <path id="pipe-suction" d="M 150 245 L 320 245 L 320 210 L 330 210" fill="none" stroke="#30363d" stroke-width="10" stroke-linejoin="round"/>
+          <path id="pipe-discharge" d="M 370 210 L 420 210 L 420 75 L 520 75" fill="none" stroke="#30363d" stroke-width="10" stroke-linejoin="round"/>
+          <path d="M 640 230 L 685 230" fill="none" stroke="#38bdf8" stroke-width="8"/>
+
+          <!-- Reservatório Inferior (Poço) -->
+          <rect x="40" y="135" width="110" height="145" rx="6" fill="#0d1117" stroke="#475569" stroke-width="2"/>
+          <rect id="well-fill" x="42" y="180" width="106" height="98" fill="rgba(56,189,248,0.45)"/>
+          <line x1="36" y1="258" x2="154" y2="258" stroke="#f87171" stroke-dasharray="4 3" stroke-width="1.5"/>
+          <text x="95" y="125" text-anchor="middle" fill="#e6edf3" font-size="12" font-family="monospace">POÇO INFERIOR</text>
+          <text id="well-txt" x="95" y="210" text-anchor="middle" fill="#e6edf3" font-size="15" font-weight="bold" font-family="monospace">68.0%</text>
+          <text x="34" y="262" text-anchor="end" fill="#f87171" font-size="10" font-family="monospace">LSLL</text>
+
+          <!-- Bomba P-101 -->
+          <circle id="pump-body" cx="350" cy="210" r="28" fill="#1e293b" stroke="#8b949e" stroke-width="3"/>
+          <g id="pump-rotor">
+            <line x1="334" y1="210" x2="366" y2="210" stroke="#e6edf3" stroke-width="3"/>
+            <line x1="350" y1="194" x2="350" y2="226" stroke="#e6edf3" stroke-width="3"/>
+          </g>
+          <text x="350" y="256" text-anchor="middle" fill="#e6edf3" font-size="12" font-family="monospace">P-101</text>
+          <text id="pump-state-txt" x="350" y="272" text-anchor="middle" fill="#8b949e" font-size="11" font-family="monospace">DESLIGADA</text>
+
+          <!-- Transmissores -->
+          <rect x="235" y="125" width="96" height="44" rx="6" fill="#161b22" stroke="#30363d"/>
+          <text x="283" y="143" text-anchor="middle" fill="#8b949e" font-size="10" font-family="monospace">FIT-101 / PIT-101</text>
+          <text id="fit-pit-txt" x="283" y="160" text-anchor="middle" fill="#00ff99" font-size="12" font-family="monospace">0 L/m · 0.4 bar</text>
+
+          <!-- Reservatório Superior (Tanque) -->
+          <rect x="520" y="55" width="120" height="200" rx="6" fill="#0d1117" stroke="#475569" stroke-width="2"/>
+          <rect id="tank-fill" x="522" y="165" width="116" height="88" fill="rgba(0,255,153,0.38)"/>
+          <line x1="514" y1="75" x2="646" y2="75" stroke="#f87171" stroke-dasharray="4 3" stroke-width="1.5"/>
+          <line x1="514" y1="95" x2="646" y2="95" stroke="#fbbf24" stroke-dasharray="4 3" stroke-width="1.5"/>
+          <line x1="514" y1="205" x2="646" y2="205" stroke="#38bdf8" stroke-dasharray="4 3" stroke-width="1.5"/>
+          <text x="580" y="44" text-anchor="middle" fill="#e6edf3" font-size="12" font-family="monospace">TANQUE SUPERIOR</text>
+          <text id="tank-txt" x="580" y="160" text-anchor="middle" fill="#e6edf3" font-size="16" font-weight="bold" font-family="monospace">45.0%</text>
+          <text x="510" y="79" text-anchor="end" fill="#f87171" font-size="10" font-family="monospace">LSHH</text>
+          <text x="510" y="99" text-anchor="end" fill="#fbbf24" font-size="10" font-family="monospace">LSH</text>
+          <text x="510" y="209" text-anchor="end" fill="#38bdf8" font-size="10" font-family="monospace">LSL</text>
+
+          <!-- Válvula V-101 -->
+          <polygon points="658,220 658,240 672,230" fill="#38bdf8"/>
+          <polygon points="686,220 686,240 672,230" fill="#38bdf8"/>
+          <text id="valve-txt" x="670" y="258" text-anchor="middle" fill="#8b949e" font-size="10" font-family="monospace">V-101 35%</text>
+        </svg>
+      </div>
+    </section>
+
+    <section class="panel controls-grid">
+      <h2>Painel de Operação &amp; Intertravamentos</h2>
+      <div id="status-banner" class="status-banner ok">Sistema normal · Modo AUTO</div>
+
+      <div class="btn-row">
+        <button id="btn-auto" class="btn active" type="button">Modo AUTO</button>
+        <button id="btn-manual" class="btn" type="button">Modo MANUAL</button>
+      </div>
+
+      <div class="btn-row">
+        <button id="btn-start" class="btn" type="button" disabled>Ligar P-101</button>
+        <button id="btn-stop" class="btn" type="button" disabled>Desligar P-101</button>
+      </div>
+
+      <div class="btn-row">
+        <button id="btn-estop" class="btn btn-danger" type="button">E-STOP</button>
+        <button id="btn-thermal" class="btn btn-warn" type="button">Simular Falha Térmica</button>
+        <button id="btn-reset" class="btn" type="button">Reset / Ack</button>
+      </div>
+
+      <div class="slider-box">
+        <label><span>Válvula de consumo V-101</span><strong id="valve-val">35%</strong></label>
+        <input id="valve-slider" type="range" min="0" max="100" value="35">
+      </div>
+
+      <div class="slider-box">
+        <label><span>Recarga natural do poço</span><strong id="inflow-val">65 L/min</strong></label>
+        <input id="inflow-slider" type="range" min="0" max="120" value="65">
+      </div>
+
+      <div class="kpis">
+        <div class="kpi"><span>LIT-101 (Tanque)</span><strong id="kpi-tank">45.0%</strong></div>
+        <div class="kpi"><span>LIT-102 (Poço)</span><strong id="kpi-well">68.0%</strong></div>
+        <div class="kpi"><span>FIT-101 (Vazão)</span><strong id="kpi-flow">0.0 L/m</strong></div>
+        <div class="kpi"><span>PIT-101 (Pressão)</span><strong id="kpi-press">0.40 bar</strong></div>
+      </div>
+    </section>
+  </main>
+
+  <section class="bottom-grid">
+    <div class="panel">
+      <h2>Tendências em tempo real</h2>
+      <div class="chart-box"><canvas id="trend-chart"></canvas></div>
+    </div>
+    <div class="panel">
+      <h2>Registro de Alarmes e Eventos</h2>
+      <div id="alarms-list" class="alarms-list"></div>
+    </div>
+  </section>
+
+  <script type="module">
+    import {
+      createScadaState,
+      injectThermalFault,
+      resetFaults,
+      setManualPump,
+      setMode,
+      stepScada,
+      triggerEStop
+    } from "./scada.js";
+
+    const state = createScadaState();
+
+    const btnAuto = document.getElementById("btn-auto");
+    const btnManual = document.getElementById("btn-manual");
+    const btnStart = document.getElementById("btn-start");
+    const btnStop = document.getElementById("btn-stop");
+    const btnEstop = document.getElementById("btn-estop");
+    const btnThermal = document.getElementById("btn-thermal");
+    const btnReset = document.getElementById("btn-reset");
+    const valveSlider = document.getElementById("valve-slider");
+    const inflowSlider = document.getElementById("inflow-slider");
+
+    const trendChart = new Chart(document.getElementById("trend-chart"), {
+      type: "line",
+      data: {
+        labels: [],
+        datasets: [
+          { label: "Tanque (%)", data: [], borderColor: "#00ff99", borderWidth: 2, pointRadius: 0 },
+          { label: "Poço (%)", data: [], borderColor: "#38bdf8", borderWidth: 2, pointRadius: 0 },
+          { label: "Vazão (L/min)", data: [], borderColor: "#fbbf24", borderWidth: 1.5, pointRadius: 0 }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: false,
+        plugins: { legend: { labels: { color: "#e6edf3" } } },
+        scales: {
+          x: { ticks: { color: "#8b949e", maxTicksLimit: 8 }, grid: { color: "rgba(48,54,61,0.35)" } },
+          y: { min: 0, max: 125, ticks: { color: "#8b949e" }, grid: { color: "rgba(48,54,61,0.35)" } }
+        }
+      }
+    });
+
+    function render() {
+      const tankH = (state.tankLevelPct / 100) * 196;
+      const tankFill = document.getElementById("tank-fill");
+      tankFill.setAttribute("y", (253 - tankH).toFixed(1));
+      tankFill.setAttribute("height", tankH.toFixed(1));
+      document.getElementById("tank-txt").textContent = `${state.tankLevelPct.toFixed(1)}%`;
+
+      const wellH = (state.wellLevelPct / 100) * 141;
+      const wellFill = document.getElementById("well-fill");
+      wellFill.setAttribute("y", (278 - wellH).toFixed(1));
+      wellFill.setAttribute("height", wellH.toFixed(1));
+      document.getElementById("well-txt").textContent = `${state.wellLevelPct.toFixed(1)}%`;
+
+      const pumpBody = document.getElementById("pump-body");
+      const pumpRotor = document.getElementById("pump-rotor");
+      const pumpTxt = document.getElementById("pump-state-txt");
+      const pipeS = document.getElementById("pipe-suction");
+      const pipeD = document.getElementById("pipe-discharge");
+
+      if (state.pumpBlockedReason) {
+        pumpBody.setAttribute("stroke", "#f87171");
+        pumpRotor.classList.remove("rotor-spin");
+        pumpTxt.textContent = "BLOQUEADA";
+        pumpTxt.setAttribute("fill", "#f87171");
+      } else if (state.pumpRunning) {
+        pumpBody.setAttribute("stroke", "#00ff99");
+        pumpRotor.classList.add("rotor-spin");
+        pumpTxt.textContent = "LIGADA";
+        pumpTxt.setAttribute("fill", "#00ff99");
+      } else {
+        pumpBody.setAttribute("stroke", "#8b949e");
+        pumpRotor.classList.remove("rotor-spin");
+        pumpTxt.textContent = "DESLIGADA";
+        pumpTxt.setAttribute("fill", "#8b949e");
+      }
+
+      const pipeColor = state.pumpRunning ? "#00ff99" : "#30363d";
+      pipeS.setAttribute("stroke", pipeColor);
+      pipeD.setAttribute("stroke", pipeColor);
+
+      document.getElementById("fit-pit-txt").textContent = `${state.flowLpm.toFixed(0)} L/m · ${state.pressureBar.toFixed(1)} bar`;
+      document.getElementById("valve-txt").textContent = `V-101 ${state.valveOpeningPct}%`;
+
+      document.getElementById("kpi-tank").textContent = `${state.tankLevelPct.toFixed(1)}%`;
+      document.getElementById("kpi-well").textContent = `${state.wellLevelPct.toFixed(1)}%`;
+      document.getElementById("kpi-flow").textContent = `${state.flowLpm.toFixed(1)} L/m`;
+      document.getElementById("kpi-press").textContent = `${state.pressureBar.toFixed(2)} bar`;
+
+      const banner = document.getElementById("status-banner");
+      if (state.pumpBlockedReason) {
+        banner.className = "status-banner crit";
+        banner.textContent = `Intertravamento ativo: ${state.pumpBlockedReason} · Modo ${state.mode}`;
+      } else {
+        banner.className = "status-banner ok";
+        banner.textContent = `Sistema normal · Bomba ${state.pumpRunning ? "LIGADA" : "em espera"} · Modo ${state.mode}`;
+      }
+
+      btnAuto.classList.toggle("active", state.mode === "AUTO");
+      btnManual.classList.toggle("active", state.mode === "MANUAL");
+      btnStart.disabled = state.mode !== "MANUAL" || Boolean(state.pumpBlockedReason);
+      btnStop.disabled = state.mode !== "MANUAL";
+      btnEstop.textContent = state.eStop ? "Liberar E-STOP" : "E-STOP";
+
+      trendChart.data.labels = state.history.map((h) => `${h.t}s`);
+      trendChart.data.datasets[0].data = state.history.map((h) => h.tank);
+      trendChart.data.datasets[1].data = state.history.map((h) => h.well);
+      trendChart.data.datasets[2].data = state.history.map((h) => h.flow);
+      trendChart.update();
+
+      document.getElementById("alarms-list").innerHTML = state.alarms.slice(0, 25).map((a) => `
+        <div class="alarm-item ${a.severity}">
+          <strong>[${a.timeS}s · ${a.severity}]</strong> ${a.message}
+        </div>
+      `).join("");
+    }
+
+    btnAuto.addEventListener("click", () => { setMode(state, "AUTO"); render(); });
+    btnManual.addEventListener("click", () => { setMode(state, "MANUAL"); render(); });
+    btnStart.addEventListener("click", () => { setManualPump(state, true); render(); });
+    btnStop.addEventListener("click", () => { setManualPump(state, false); render(); });
+    btnEstop.addEventListener("click", () => { triggerEStop(state, !state.eStop); render(); });
+    btnThermal.addEventListener("click", () => { injectThermalFault(state); render(); });
+    btnReset.addEventListener("click", () => { resetFaults(state); render(); });
+
+    valveSlider.addEventListener("input", (e) => {
+      state.valveOpeningPct = parseInt(e.target.value, 10);
+      document.getElementById("valve-val").textContent = `${state.valveOpeningPct}%`;
+    });
+    inflowSlider.addEventListener("input", (e) => {
+      state.wellInflowLpm = parseInt(e.target.value, 10);
+      document.getElementById("inflow-val").textContent = `${state.wellInflowLpm} L/min`;
+    });
+
+    render();
+    setInterval(() => {
+      stepScada(state, 1.0);
+      render();
+    }, 500);
+  </script>
+</body>
+</html>
