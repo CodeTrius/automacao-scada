@@ -111,6 +111,9 @@ export function resetFaults(state) {
 }
 
 export function stepScada(state, dtSeconds = 0.5) {
+  if (!Number.isFinite(dtSeconds) || dtSeconds <= 0) {
+    throw new RangeError("O passo de simulação deve ser finito e positivo.");
+  }
   const cfg = state.config;
   state.timeS += dtSeconds;
 
