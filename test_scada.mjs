@@ -55,3 +55,11 @@ test("E-STOP and thermal fault block manual start until cleared", () => {
   stepScada(s, 0.5);
   assert.equal(s.pumpRunning, true, "can start after fault reset");
 });
+
+test("invalid time steps are rejected before modifying the state", () => {
+  for (const dt of [-1,0,NaN,Infinity]) {
+    const s=createScadaState(), before=structuredClone(s);
+    assert.throws(()=>stepScada(s,dt),RangeError);
+    assert.deepEqual(s,before);
+  }
+});
